@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Power Triangle Solver</title>
+<style>
+  :root {
+    --bg: #0a0e14;
+    --panel: #0f1520;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent3: #39ff14;
+    --text: #c8d8e8;
+    --muted: #4a6080;
+    --P: #00d4ff;
+    --Q: #ff6b35;
+    --S: #39ff14;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+
+  body {
+    padding: 16px 12px 40px;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  header { text-align: center; padding: 14px 0 18px; }
+
+  h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    text-shadow: 0 0 18px rgba(0,212,255,0.5);
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-family: monospace;
+  }
+
+  /* TABS */
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+
+  .tab {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.82rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 12px 4px;
+    cursor: pointer;
+    text-align: center;
+    user-select: none;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+
+  .tab.active {
+    background: rgba(0,212,255,0.09);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* PANEL */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 18px 16px;
+    position: relative;
+    margin-bottom: 12px;
+  }
+
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: 6px 6px 0 0;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  .panel.green::before { background: linear-gradient(90deg, var(--accent3), transparent); }
+
+  .panel-title {
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: monospace;
+    margin-bottom: 16px;
+  }
+
+  /* FIELDS */
+  .field { margin-bottom: 13px; }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 5px;
+    font-family: monospace;
+  }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  input[type="number"] {
+    width: 100%;
+    background: #070b10;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: monospace;
+    font-size: 16px; /* prevents iOS zoom */
+    padding: 13px 14px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input[type="number"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,212,255,0.15);
+  }
+
+  input[type="number"]::placeholder { color: var(--muted); }
+
+  .hint { font-size: 0.62rem; color: var(--muted); font-family: monospace; margin-top: 3px; }
+
+  .divider {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    font-family: monospace;
+    margin: 10px 0 14px;
+  }
+
+  /* BUTTONS */
+  .btn-row { display: flex; gap: 8px; margin-top: 16px; }
+
+  .btn-solve {
+    flex: 2;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    padding: 16px;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .btn-solve:active { background: #33ddff; }
+
+  .btn-clear {
+    flex: 1;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .btn-clear:active { border-color: var(--muted); color: var(--text); }
+
+  /* ERROR */
+  .error-msg {
+    background: rgba(255,60,60,0.1);
+    border: 1px solid rgba(255,60,60,0.3);
+    color: #ff6060;
+    font-family: monospace;
+    font-size: 0.73rem;
+    padding: 10px 12px;
+    border-radius: 4px;
+    margin-top: 10px;
+    display: none;
+    line-height: 1.5;
+  }
+
+  /* TRIANGLE */
+  .triangle-wrap { display: flex; justify-content: center; }
+  #tri-svg { width: 100%; max-width: 380px; height: auto; display: block; }
+
+  /* RESULTS */
+  .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .result-card {
+    background: #070b10;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 10px;
+    text-align: center;
+    position: relative;
+    transition: border-color 0.3s;
+  }
+
+  .result-card.lit { border-color: var(--card-color); }
+
+  .result-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: 0 0 4px 4px;
+    background: var(--card-color, var(--muted));
+    opacity: 0.4;
+  }
+
+  .result-label { font-size: 0.59rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); font-family: monospace; margin-bottom: 5px; }
+  .result-value { font-family: monospace; font-size: 1rem; color: var(--card-color, var(--text)); word-break: break-all; line-height: 1.2; }
+  .result-unit  { font-size: 0.59rem; color: var(--muted); font-family: monospace; margin-top: 3px; }
+  .wide { grid-column: span 2; }
+
+  /* TAB SYSTEM */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Power Triangle</h1>
+  <div class="subtitle">AC Circuit · P · Q · S · φ Solver</div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" id="tab-btn-inputs">Inputs</div>
+  <div class="tab" id="tab-btn-triangle">Triangle</div>
+  <div class="tab" id="tab-btn-results">Results</div>
+</div>
+
+<!-- INPUTS TAB -->
+<div class="tab-content active" id="tab-inputs">
+  <div class="panel">
+    <div class="panel-title">// Enter any 2 known values</div>
+
+    <div class="field">
+      <label><span class="dot" style="background:var(--P)"></span> P — Real Power</label>
+      <input type="number" id="P" placeholder="e.g. 3000" inputmode="decimal" step="any">
+      <div class="hint">Watts (W)</div>
+    </div>
+    <div class="field">
+      <label><span class="dot" style="background:var(--Q)"></span> Q — Reactive Power</label>
+      <input type="number" id="Q" placeholder="e.g. 4000" inputmode="decimal" step="any">
+      <div class="hint">VAR</div>
+    </div>
+    <div class="field">
+      <label><span class="dot" style="background:var(--S)"></span> S — Apparent Power</label>
+      <input type="number" id="S" placeholder="e.g. 5000" inputmode="decimal" step="any">
+      <div class="hint">VA</div>
+    </div>
+
+    <div class="divider">── or ──</div>
+
+    <div class="field">
+      <label><span class="dot" style="background:#c060ff"></span> φ — PF Angle</label>
+      <input type="number" id="phi" placeholder="e.g. 53.13" inputmode="decimal" step="any">
+      <div class="hint">Degrees (0° – 90°)</div>
+    </div>
+    <div class="field">
+      <label><span class="dot" style="background:#ffcc00"></span> PF — Power Factor</label>
+      <input type="number" id="pf" placeholder="e.g. 0.6" inputmode="decimal" step="any">
+      <div class="hint">cos(φ), range 0 – 1</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-solve" id="btn-solve">SOLVE</button>
+      <button class="btn-clear" id="btn-clear">CLEAR</button>
+    </div>
+    <div class="error-msg" id="err"></div>
+  </div>
+</div>
+
+<!-- TRIANGLE TAB -->
+<div class="tab-content" id="tab-triangle">
+  <div class="panel">
+    <div class="panel-title">// Power Triangle Diagram</div>
+    <div class="triangle-wrap">
+      <svg id="tri-svg" viewBox="0 0 300 205" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrP" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 Z" fill="#00d4ff"/>
+          </marker>
+          <marker id="arrQ" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 Z" fill="#ff6b35"/>
+          </marker>
+          <marker id="arrS" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 Z" fill="#39ff14"/>
+          </marker>
+        </defs>
+        <rect id="ra" x="212" y="88" width="13" height="13" fill="none" stroke="#2a3d55" stroke-width="1.2" visibility="hidden"/>
+        <line id="line-P" x1="25" y1="160" x2="25" y2="160" stroke="#1e2d45" stroke-width="2.5"/>
+        <line id="line-Q" x1="25" y1="160" x2="25" y2="160" stroke="#1e2d45" stroke-width="2.5"/>
+        <line id="line-S" x1="25" y1="160" x2="25" y2="160" stroke="#1e2d45" stroke-width="2.5" stroke-dasharray="7,4"/>
+        <text id="lbl-P"   x="125" y="178" text-anchor="middle" fill="#00d4ff" font-family="monospace" font-size="11">P</text>
+        <text id="lbl-Q"   x="244" y="135" text-anchor="start"  fill="#ff6b35" font-family="monospace" font-size="11">Q</text>
+        <text id="lbl-S"   x="106" y="112" text-anchor="middle" fill="#39ff14" font-family="monospace" font-size="11">S</text>
+        <text id="lbl-phi" x="52"  y="151"                       fill="#c060ff" font-family="monospace" font-size="11">φ</text>
+        <text id="placeholder" x="150" y="135" text-anchor="middle" fill="#2a3d55" font-family="monospace" font-size="10">Solve to see triangle</text>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS TAB -->
+<div class="tab-content" id="tab-results">
+  <div class="panel green">
+    <div class="panel-title">// Computed Results</div>
+    <div class="results-grid">
+      <div class="result-card" style="--card-color:#00d4ff">
+        <div class="result-label">Real Power</div>
+        <div class="result-value" id="res-P">—</div>
+        <div class="result-unit">Watts (W)</div>
+      </div>
+      <div class="result-card" style="--card-color:#ff6b35">
+        <div class="result-label">Reactive Power</div>
+        <div class="result-value" id="res-Q">—</div>
+        <div class="result-unit">VAR</div>
+      </div>
+      <div class="result-card" style="--card-color:#39ff14">
+        <div class="result-label">Apparent Power</div>
+        <div class="result-value" id="res-S">—</div>
+        <div class="result-unit">VA</div>
+      </div>
+      <div class="result-card" style="--card-color:#c060ff">
+        <div class="result-label">PF Angle φ</div>
+        <div class="result-value" id="res-phi">—</div>
+        <div class="result-unit">degrees</div>
+      </div>
+      <div class="result-card" style="--card-color:#ffcc00">
+        <div class="result-label">Power Factor</div>
+        <div class="result-value" id="res-pf">—</div>
+        <div class="result-unit">cos(φ)</div>
+      </div>
+      <div class="result-card" style="--card-color:#ff4488">
+        <div class="result-label">sin(φ)</div>
+        <div class="result-value" id="res-sinphi">—</div>
+        <div class="result-unit">Q / S ratio</div>
+      </div>
+      <div class="result-card wide" style="--card-color:#00ffcc">
+        <div class="result-label">Load Type</div>
+        <div class="result-value" id="res-type" style="font-size:0.88rem">—</div>
+        <div class="result-unit">nature</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var toRad = function(d) { return d * Math.PI / 180; };
+  var toDeg = function(r) { return r * 180 / Math.PI; };
+
+  function fmt(v) {
+    var a = Math.abs(v);
+    if (a >= 10000) return v.toFixed(0);
+    if (a >= 1000)  return v.toFixed(1);
+    if (a >= 100)   return v.toFixed(2);
+    return v.toFixed(3);
+  }
+
+  function switchTab(name) {
+    var names = ['inputs', 'triangle', 'results'];
+    var btns  = [
+      document.getElementById('tab-btn-inputs'),
+      document.getElementById('tab-btn-triangle'),
+      document.getElementById('tab-btn-results')
+    ];
+    for (var i = 0; i < names.length; i++) {
+      var isActive = names[i] === name;
+      btns[i].className = 'tab' + (isActive ? ' active' : '');
+      document.getElementById('tab-' + names[i]).className = 'tab-content' + (isActive ? ' active' : '');
+    }
+  }
+
+  function showErr(msg) {
+    var el = document.getElementById('err');
+    el.textContent = msg;
+    el.style.display = msg ? 'block' : 'none';
+  }
+
+  function getVal(id) {
+    var raw = document.getElementById(id).value.trim();
+    if (raw === '') return null;
+    var v = parseFloat(raw);
+    return isNaN(v) ? null : v;
+  }
+
+  function solve() {
+    showErr('');
+    var P   = getVal('P');
+    var Q   = getVal('Q');
+    var S   = getVal('S');
+    var phi = getVal('phi');
+    var pf  = getVal('pf');
+
+    // Derive phi from PF before counting knowns
+    if (phi === null && pf !== null) {
+      if (pf < 0 || pf > 1) { showErr('Power Factor must be between 0 and 1.'); return; }
+      phi = toDeg(Math.acos(pf));
+    }
+
+    var knowns = 0;
+    if (P   !== null) knowns++;
+    if (Q   !== null) knowns++;
+    if (S   !== null) knowns++;
+    if (phi !== null) knowns++;
+
+    if (knowns < 2) { showErr('Enter at least 2 known values to solve.'); return; }
+
+    if (P !== null && P < 0)   { showErr('P must be 0 or positive.'); return; }
+    if (Q !== null && Q < 0)   { showErr('Q must be 0 or positive.'); return; }
+    if (S !== null && S <= 0)  { showErr('S must be greater than 0.'); return; }
+    if (phi !== null && (phi < 0 || phi > 90)) { showErr('Angle must be between 0 and 90 degrees.'); return; }
+
+    try {
+      if (P !== null && Q !== null) {
+        S   = Math.sqrt(P*P + Q*Q);
+        phi = toDeg(Math.atan2(Q, P));
+      } else if (P !== null && S !== null) {
+        if (S < P - 1e-9) { showErr('S must be >= P.'); return; }
+        Q   = Math.sqrt(Math.max(0, S*S - P*P));
+        phi = toDeg(Math.acos(Math.min(1, P / S)));
+      } else if (Q !== null && S !== null) {
+        if (S < Q - 1e-9) { showErr('S must be >= Q.'); return; }
+        P   = Math.sqrt(Math.max(0, S*S - Q*Q));
+        phi = toDeg(Math.asin(Math.min(1, Q / S)));
+      } else if (P !== null && phi !== null) {
+        var c = Math.cos(toRad(phi));
+        if (c < 1e-9) { showErr('phi=90 degrees means P=0. Enter Q and S instead.'); return; }
+        S = P / c;
+        Q = S * Math.sin(toRad(phi));
+      } else if (Q !== null && phi !== null) {
+        var s = Math.sin(toRad(phi));
+        if (s < 1e-9) { showErr('phi=0 degrees means Q=0. Enter P and S instead.'); return; }
+        S = Q / s;
+        P = S * Math.cos(toRad(phi));
+      } else if (S !== null && phi !== null) {
+        P = S * Math.cos(toRad(phi));
+        Q = S * Math.sin(toRad(phi));
+      } else {
+        showErr('Cannot solve with this combination of values.'); return;
+      }
+    } catch(e) {
+      showErr('Math error — check your inputs.'); return;
+    }
+
+    pf = Math.cos(toRad(phi));
+    var sinphi   = Math.sin(toRad(phi));
+    var loadType = phi < 0.01 ? 'RESISTIVE (unity PF)' : 'INDUCTIVE (lagging)';
+
+    document.getElementById('res-P').textContent      = fmt(P)      + ' W';
+    document.getElementById('res-Q').textContent      = fmt(Q)      + ' VAR';
+    document.getElementById('res-S').textContent      = fmt(S)      + ' VA';
+    document.getElementById('res-phi').textContent    = fmt(phi)    + ' deg';
+    document.getElementById('res-pf').textContent     = fmt(pf);
+    document.getElementById('res-sinphi').textContent = fmt(sinphi);
+    document.getElementById('res-type').textContent   = loadType;
+
+    var cards = document.querySelectorAll('.result-card');
+    for (var i = 0; i < cards.length; i++) { cards[i].classList.add('lit'); }
+
+    drawTriangle(P, Q, S, phi);
+    switchTab('triangle');
+    setTimeout(function() { switchTab('results'); }, 700);
+  }
+
+  function drawTriangle(P, Q, S, phi) {
+    var ox = 25, oy = 160;
+    var maxW = 200, maxH = 130;
+    var pxW = Math.max(8, (P / S) * maxW);
+    var pxH = Math.max(8, (Q / S) * maxH);
+    var bx = ox + pxW;
+    var ty = oy - pxH;
+
+    function setLine(id, x1, y1, x2, y2, color, marker, dash) {
+      var el = document.getElementById(id);
+      el.setAttribute('x1', x1); el.setAttribute('y1', y1);
+      el.setAttribute('x2', x2); el.setAttribute('y2', y2);
+      el.setAttribute('stroke', color);
+      el.setAttribute('marker-end', 'url(#' + marker + ')');
+      if (dash) { el.setAttribute('stroke-dasharray', '7,4'); }
+      else      { el.removeAttribute('stroke-dasharray'); }
+    }
+
+    setLine('line-P', ox, oy, bx,  oy,  '#00d4ff', 'arrP', false);
+    setLine('line-Q', bx, oy, bx,  ty,  '#ff6b35', 'arrQ', false);
+    setLine('line-S', ox, oy, bx,  ty,  '#39ff14', 'arrS', true);
+
+    function setTxt(id, x, y, txt) {
+      var el = document.getElementById(id);
+      el.setAttribute('x', x); el.setAttribute('y', y);
+      el.textContent = txt;
+    }
+
+    setTxt('lbl-P',   ox + pxW / 2,       oy + 16,          'P=' + fmt(P) + 'W');
+    setTxt('lbl-Q',   bx + 6,             oy - pxH / 2,     'Q=' + fmt(Q));
+    setTxt('lbl-S',   (ox + bx) / 2 - 16, (oy + ty) / 2 - 6, 'S=' + fmt(S));
+    setTxt('lbl-phi', ox + 22,            oy - 12,           'p=' + fmt(phi) + 'deg');
+
+    var ra = document.getElementById('ra');
+    ra.setAttribute('x', bx - 13); ra.setAttribute('y', oy - 13);
+    ra.setAttribute('visibility', 'visible');
+    document.getElementById('placeholder').setAttribute('visibility', 'hidden');
+  }
+
+  function clearAll() {
+    var inputs = ['P','Q','S','phi','pf'];
+    for (var i = 0; i < inputs.length; i++) {
+      document.getElementById(inputs[i]).value = '';
+    }
+    var results = ['res-P','res-Q','res-S','res-phi','res-pf','res-sinphi','res-type'];
+    for (var j = 0; j < results.length; j++) {
+      document.getElementById(results[j]).textContent = '\u2014';
+    }
+    var cards = document.querySelectorAll('.result-card');
+    for (var k = 0; k < cards.length; k++) { cards[k].classList.remove('lit'); }
+    showErr('');
+
+    document.getElementById('placeholder').setAttribute('visibility', 'visible');
+    document.getElementById('ra').setAttribute('visibility', 'hidden');
+
+    var lineIds = ['line-P','line-Q','line-S'];
+    for (var m = 0; m < lineIds.length; m++) {
+      var el = document.getElementById(lineIds[m]);
+      el.setAttribute('stroke','#1e2d45');
+      el.setAttribute('x1', 25); el.setAttribute('y1', 160);
+      el.setAttribute('x2', 25); el.setAttribute('y2', 160);
+      el.removeAttribute('marker-end');
+    }
+
+    var lbls = ['lbl-P','lbl-Q','lbl-S','lbl-phi'];
+    var lblTxt = ['P','Q','S','phi'];
+    for (var n = 0; n < lbls.length; n++) {
+      document.getElementById(lbls[n]).textContent = lblTxt[n];
+    }
+    switchTab('inputs');
+  }
+
+  // Wire up tabs
+  document.getElementById('tab-btn-inputs').addEventListener('click',    function() { switchTab('inputs'); });
+  document.getElementById('tab-btn-triangle').addEventListener('click',  function() { switchTab('triangle'); });
+  document.getElementById('tab-btn-results').addEventListener('click',   function() { switchTab('results'); });
+
+  // Wire up buttons — NO inline onclick
+  document.getElementById('btn-solve').addEventListener('click', solve);
+  document.getElementById('btn-clear').addEventListener('click', clearAll);
+
+})();
+</script>
+</body>
+</html>
